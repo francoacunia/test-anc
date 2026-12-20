@@ -3,164 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test de cancelación</title>
+<title>ANC beta</title>
 <style>
-:root{color-scheme:dark;--bg:#06222e;--ink:#e8f6fb;--mut:#8fb3c2;--acc:#ff2e7e;--card:#0b3141}
+:root{color-scheme:dark;--bg:#06222e;--ink:#e8f6fb;--mut:#8fb3c2;--acc:#ff2e7e;--card:#0b3141;--line:#1d4a5c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:20px 16px 40px;max-width:560px;margin-inline:auto}
-h1{font-size:30px;line-height:1.1;margin:0 0 6px}
-p{color:var(--mut);margin:0 0 14px;font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:20px 16px 48px;max-width:560px;margin-inline:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+p{color:var(--mut);margin:0 0 12px;font-size:15px}
 .card{background:var(--card);border-radius:14px;padding:16px;margin:0 0 14px}
-label{display:block;font-weight:600;margin:12px 0 6px}
+button{font:700 16px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer;background:#123f52;color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;width:100%;font-size:18px;min-height:56px}
+button:disabled{opacity:.4}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+label{display:block;font-weight:600;margin:14px 0 4px}
 label span{float:right;color:var(--acc);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
-input[type=number],select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid #2a5566;background:#06222e;color:var(--ink)}
-button{font-size:17px;font-weight:700;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer}
-#go{width:100%;background:var(--acc);color:#fff}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.modes button{background:#123f52;color:var(--ink);font-size:15px}
-.modes button.on{background:var(--ink);color:var(--bg)}
-.meter{height:14px;background:#123f52;border-radius:7px;overflow:hidden;margin-top:6px}
+input[type=file]{width:100%;font-size:16px;color:var(--mut)}
+.meter{height:12px;background:#123f52;border-radius:6px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:var(--acc)}
-#info{font-size:14px;color:var(--mut);white-space:pre-line}
-.warn{color:#ffd166}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+#state{font-weight:700;color:var(--acc);margin:10px 0 0;font-size:15px}
+#tracks{font-size:14px;color:var(--mut);margin:8px 0 0}
+.warn{color:#ffd166;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<h1>Test de cancelación</h1>
-<p>Micrófono del iPhone → señal invertida → auriculares. Empezá con volumen bajo y los in-ear puestos.</p>
+<h1>ANC beta</h1>
+<p>Detecta el zumbido dominante y genera la señal opuesta. Funciona, si funciona, solo con ruido grave y constante.</p>
 
 <div class="card">
-  <button id="go">Iniciar</button>
-  <p id="err" class="warn" style="margin:10px 0 0"></p>
-</div>
-
-<div class="card">
-  <label>Modo</label>
-  <div class="modes">
-    <button data-m="inv" class="on">Invertido</button>
-    <button data-m="dir">Directo</button>
-    <button data-m="off">Silencio</button>
+  <button id="go" class="pri">Activar ANC</button>
+  <div id="state">Apagado</div>
+  <label for="amt">Intensidad <span id="amtV">100%</span></label>
+  <input id="amt" type="range" min="0" max="300" step="1" value="100">
+  <div class="row2">
+    <button id="sweep" disabled>Calibrar</button>
+    <button id="lock" disabled>Acá baja</button>
   </div>
-  <label for="vol">Volumen <span id="volV">0.30</span></label>
-  <input id="vol" type="range" min="0" max="2" step="0.01" value="0.3">
-  <label for="freq">Frecuencia del zumbido (Hz)</label>
-  <input id="freq" type="number" min="20" max="1000" step="1" value="100">
-  <label for="del">Retardo extra <span id="delV">0.0 ms</span></label>
-  <input id="del" type="range" min="0" max="10" step="0.05" value="0">
-  <label for="lp">Filtro pasa-bajos <span id="lpV">250 Hz</span></label>
-  <input id="lp" type="range" min="40" max="2000" step="10" value="250">
-  <label for="dev">Micrófono</label>
-  <select id="dev"><option value="">Por defecto</option></select>
+  <p style="margin:10px 0 0">Calibrar recorre la fase durante 20 s. Cuando sientas que el zumbido baja, tocá <b>Acá baja</b>. Queda guardado.</p>
+  <p id="err" class="warn" style="margin:8px 0 0"></p>
 </div>
 
 <div class="card">
-  <label style="margin-top:0">Nivel de entrada</label>
+  <h2>Música</h2>
+  <input id="files" type="file" accept="audio/*" multiple>
+  <div class="row">
+    <button id="prev">Anterior</button>
+    <button id="play">Play</button>
+    <button id="next">Siguiente</button>
+  </div>
+  <label for="mvol">Volumen música <span id="mvolV">70%</span></label>
+  <input id="mvol" type="range" min="0" max="100" step="1" value="70">
+  <div id="tracks">Sin canciones cargadas.</div>
+</div>
+
+<div class="card">
+  <h2>Estado</h2>
   <div class="meter"><i id="lvl"></i></div>
-  <label>Latencia informada por el sistema</label>
-  <div id="info">Sin iniciar.</div>
-</div>
-
-<div class="card">
-  <label style="margin-top:0">Cómo probar</label>
-  <p>1. Generá un zumbido grave y constante (heladera, ventilador, u otro dispositivo con un tono de 100 Hz).<br>
-  2. Acercá el iPhone a tu oreja, con el micrófono inferior apuntando al zumbido.<br>
-  3. Alterná Directo / Invertido para comparar.<br>
-  4. En Invertido, mové despacio el retardo (abarca un ciclo completo de la frecuencia). Si en algún punto el zumbido baja, ahí hay cancelación para esa frecuencia.<br>
-  5. Ajustá el volumen hasta igualar la intensidad del zumbido.</p>
-  <p class="warn">Si tus auriculares tienen micrófono en el cable, iOS puede usar ese en vez del del iPhone.</p>
+  <dl>
+    <dt>Zumbido detectado</dt><dd id="fq">—</dd>
+    <dt>Latencia del sistema</dt><dd id="lat">—</dd>
+    <dt>Corrección calibrada</dt><dd id="cal">0.00 ms</dd>
+    <dt>Micrófono</dt><dd id="mic">—</dd>
+  </dl>
+  <details>
+    <summary>Ajuste fino manual</summary>
+    <label for="fine">Corrección <span id="fineV">0.00 ms</span></label>
+    <input id="fine" type="range" min="0" max="25" step="0.05" value="0">
+    <button id="reset" style="width:100%;margin-top:8px">Borrar calibración</button>
+  </details>
+  <p class="warn" style="margin:12px 0 0">Si tus auriculares tienen micrófono en el cable, iOS puede usar ese. Mantené la pantalla abierta: si la página pasa a segundo plano, iOS la pausa.</p>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-let ctx,stream,src,lp,hp,g,dl,an,mode='inv',raf;
+const S={ctx:null,stream:null,an:null,master:null,mus:null,br:[],U:0,inLat:0,mode:'off',t0:0,timer:0,raf:0,wake:null,
+  tracks:[],ti:0,buf:null,srcNode:null,startedAt:0,offset:0,playing:false};
+try{S.U=+localStorage.getItem('anc-U')||0}catch(e){}
 
-function sign(){return mode==='inv'?-1:mode==='dir'?1:0}
-function apply(){
-  const v=+$('vol').value, d=+$('del').value, f=+$('lp').value;
-  $('volV').textContent=v.toFixed(2);
-  $('delV').textContent=d.toFixed(2)+' ms';
-  $('lpV').textContent=f+' Hz';
-  if(!ctx)return;
-  const t=ctx.currentTime;
-  g.gain.setTargetAtTime(sign()*v,t,0.01);
-  dl.delayTime.setTargetAtTime(d/1000,t,0.005);
-  lp.frequency.setTargetAtTime(f,t,0.01);
+function ctx(){
+  if(!S.ctx){
+    S.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
+    S.mus=S.ctx.createGain();S.mus.gain.value=$('mvol').value/100;S.mus.connect(S.ctx.destination);
+  }
+  if(S.ctx.state!=='running')S.ctx.resume();
+  return S.ctx;
 }
-function setPeriod(){
-  const f=Math.max(20,+$('freq').value||100), per=1000/f;
-  $('del').max=per.toFixed(2);
-  if(+$('del').value>per)$('del').value=per;
-  apply();
-}
-function meter(){
-  const buf=new Float32Array(an.fftSize);
-  an.getFloatTimeDomainData(buf);
-  let s=0;for(const x of buf)s+=x*x;
-  const rms=Math.sqrt(s/buf.length);
-  $('lvl').style.width=Math.min(100,rms*400)+'%';
-  raf=requestAnimationFrame(meter);
-}
-function info(){
-  const tr=stream.getAudioTracks()[0], st=tr.getSettings?tr.getSettings():{};
-  const b=ctx.baseLatency, o=ctx.outputLatency, i=st.latency;
-  const fmt=x=>typeof x==='number'?(x*1000).toFixed(1)+' ms':'no informado';
-  $('info').textContent=
-    'Salida (base): '+fmt(b)+'\nSalida (dispositivo): '+fmt(o)+'\nEntrada: '+fmt(i)+
-    '\nFrecuencia de muestreo: '+ctx.sampleRate+' Hz\nMic: '+(tr.label||'—')+
-    '\nCancelación de eco desactivada: '+(st.echoCancellation===false?'sí':'no confirmado');
-}
-async function listDevices(){
-  try{
-    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
-    const sel=$('dev'), cur=sel.value;
-    sel.innerHTML='<option value="">Por defecto</option>'+ds.map(d=>{
-      const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Micrófono';return o.outerHTML}).join('');
-    sel.value=cur;
-  }catch(e){}
-}
-async function start(){
+
+/* ---------- ANC ---------- */
+async function startANC(){
   $('err').textContent='';
   try{
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Este navegador no da acceso al micrófono. Abrí la página en Safari desde una dirección https.');
-    const devId=$('dev').value;
-    stream=await navigator.mediaDevices.getUserMedia({audio:{
-      echoCancellation:false,noiseSuppression:false,autoGainControl:false,
-      latency:0,channelCount:1,...(devId?{deviceId:{exact:devId}}:{})}});
-    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
-    await ctx.resume();
-    src=ctx.createMediaStreamSource(stream);
-    hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=30;
-    lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=0.7;
-    g=ctx.createGain();g.gain.value=0;
-    dl=ctx.createDelay(0.1);
-    an=ctx.createAnalyser();an.fftSize=1024;
-    src.connect(hp);hp.connect(lp);lp.connect(g);g.connect(dl);dl.connect(ctx.destination);
-    src.connect(an);
-    apply();info();meter();listDevices();
-    $('go').textContent='Detener';
-  }catch(e){
-    $('err').textContent=e.message||String(e);stop();
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Sin acceso al micrófono. Abrí la página desde https.');
+    const c=ctx();
+    S.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,latency:0}});
+    const tr=S.stream.getAudioTracks()[0],st=tr.getSettings?tr.getSettings():{};
+    S.inLat=typeof st.latency==='number'?st.latency:0;
+    $('mic').textContent=tr.label||'por defecto';
+    const src=c.createMediaStreamSource(S.stream);
+    S.an=c.createAnalyser();S.an.fftSize=16384;S.an.smoothingTimeConstant=0.6;src.connect(S.an);
+    S.master=c.createGain();S.master.gain.value=-amt();S.master.connect(c.destination);
+    S.br=[0,1].map(()=>{
+      const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=100;bp.Q.value=10;
+      const dl=c.createDelay(0.1);const g=c.createGain();g.gain.value=0;
+      src.connect(bp);bp.connect(dl);dl.connect(g);g.connect(S.master);
+      return{bp,dl,g,f:0,miss:0};
+    });
+    S.mode='anc';S.timer=setInterval(detect,200);meter();wake();
+    $('go').textContent='Desactivar ANC';$('sweep').disabled=false;
+  }catch(e){$('err').textContent=e.message||String(e);stopANC()}
+}
+function stopANC(){
+  clearInterval(S.timer);cancelAnimationFrame(S.raf);
+  S.stream?.getTracks().forEach(t=>t.stop());
+  S.br.forEach(b=>{b.bp.disconnect();b.dl.disconnect();b.g.disconnect()});
+  S.master?.disconnect();S.an?.disconnect();
+  S.stream=null;S.br=[];S.mode='off';
+  $('go').textContent='Activar ANC';$('sweep').disabled=$('lock').disabled=true;
+  $('state').textContent='Apagado';$('fq').textContent='—';$('lvl').style.width='0';
+  try{S.wake?.release()}catch(e){}S.wake=null;
+}
+const amt=()=>$('amt').value/100;
+const sysLat=()=>(S.ctx.baseLatency||0)+(S.ctx.outputLatency||0)+S.inLat;
+
+function peaks(){
+  const c=S.ctx,a=S.an,n=a.frequencyBinCount,d=new Float32Array(n);a.getFloatFrequencyData(d);
+  const hz=c.sampleRate/a.fftSize,lo=Math.ceil(40/hz),hi=Math.floor(500/hz);
+  const band=Array.from(d.subarray(lo,hi)).sort((x,y)=>x-y),med=band[band.length>>1];
+  const out=[];
+  for(let i=lo+1;i<hi-1;i++){
+    if(d[i]>d[i-1]&&d[i]>=d[i+1]&&d[i]-med>12){
+      const a1=d[i-1],b=d[i],c1=d[i+1],p=0.5*(a1-c1)/(a1-2*b+c1);
+      out.push({f:(i+(isFinite(p)?p:0))*hz,db:b});
+    }
   }
+  out.sort((x,y)=>y.db-x.db);
+  const pick=[];
+  for(const p of out){if(pick.every(q=>Math.abs(q.f-p.f)/q.f>0.15))pick.push(p);if(pick.length===2)break}
+  return pick;
 }
-function stop(){
-  cancelAnimationFrame(raf);
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(ctx)ctx.close();
-  ctx=stream=null;$('go').textContent='Iniciar';$('lvl').style.width='0';
+function detect(){
+  const c=S.ctx,t=c.currentTime,found=peaks(),used=new Set();
+  for(const b of S.br){
+    let m=-1;found.forEach((p,i)=>{if(!used.has(i)&&b.f&&Math.abs(p.f-b.f)/b.f<0.05)m=i});
+    if(m<0&&!b.f)found.forEach((p,i)=>{if(m<0&&!used.has(i)&&!S.br.some(o=>o!==b&&o.f&&Math.abs(p.f-o.f)/o.f<0.05))m=i});
+    if(m>=0){used.add(m);b.f=b.f?b.f*0.8+found[m].f*0.2:found[m].f;b.miss=0}
+    else if(b.f&&++b.miss>10){b.f=0}
+  }
+  S.br.sort((x,y)=>(y.f?1:0)-(x.f?1:0));
+  if(S.mode==='sweep'&&S.br[0].f){
+    const T=1/S.br[0].f,k=((performance.now()-S.t0)/20000);
+    S.U=(k%1)*T;$('fine').value=(S.U*1000).toFixed(2);
+    if(k>=1){S.mode='anc';$('lock').disabled=true;$('sweep').disabled=false}
+  }
+  for(const b of S.br){
+    if(!b.f){b.g.gain.setTargetAtTime(0,t,0.1);continue}
+    const T=1/b.f,tot=sysLat()+S.U,dly=((-tot%T)+T)%T;
+    b.bp.frequency.setTargetAtTime(b.f,t,0.05);
+    b.bp.Q.setTargetAtTime(Math.min(30,Math.max(3,b.f/8)),t,0.05);
+    b.dl.delayTime.setTargetAtTime(dly,t,0.02);
+    b.g.gain.setTargetAtTime(1,t,0.15);
+  }
+  S.master.gain.setTargetAtTime(-amt(),t,0.05);
+  const fs=S.br.filter(b=>b.f).map(b=>b.f.toFixed(1)+' Hz');
+  $('fq').textContent=fs.length?fs.join(' · '):'ninguno claro';
+  $('lat').textContent=(sysLat()*1000).toFixed(1)+' ms'+(S.inLat?'':' (sin entrada)');
+  $('cal').textContent=$('fineV').textContent=(S.U*1000).toFixed(2)+' ms';
+  $('state').textContent=S.mode==='sweep'?'Calibrando… tocá "Acá baja" cuando baje':fs.length?'ANC activo':'Buscando zumbido constante…';
 }
-$('go').addEventListener('click',()=>ctx?stop():start());
-document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{
-  mode=b.dataset.m;
-  document.querySelectorAll('.modes button').forEach(x=>x.classList.toggle('on',x===b));
-  apply();
-}));
-['vol','del','lp'].forEach(id=>$(id).addEventListener('input',apply));
-$('freq').addEventListener('input',setPeriod);
-$('dev').addEventListener('change',()=>{if(ctx){stop();start()}});
-setPeriod();
+function meter(){
+  const b=new Float32Array(2048);S.an.getFloatTimeDomainData(b);
+  let s=0;for(const x of b)s+=x*x;
+  $('lvl').style.width=Math.min(100,Math.sqrt(s/b.length)*400)+'%';
+  S.raf=requestAnimationFrame(meter);
+}
+async function wake(){try{S.wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.mode!=='off')wake()});
+function saveU(){try{localStorage.setItem('anc-U',String(S.U))}catch(e){}}
+
+$('go').addEventListener('click',()=>S.mode==='off'?startANC():stopANC());
+$('sweep').addEventListener('click',()=>{if(!S.br[0]?.f){$('err').textContent='Primero tiene que detectar un zumbido.';return}
+  $('err').textContent='';S.mode='sweep';S.t0=performance.now();$('lock').disabled=false;$('sweep').disabled=true});
+$('lock').addEventListener('click',()=>{S.mode='anc';saveU();$('lock').disabled=true;$('sweep').disabled=false});
+$('amt').addEventListener('input',()=>{$('amtV').textContent=$('amt').value+'%'});
+$('fine').addEventListener('input',()=>{S.U=$('fine').value/1000;$('fineV').textContent=(+$('fine').value).toFixed(2)+' ms';saveU()});
+$('reset').addEventListener('click',()=>{S.U=0;$('fine').value=0;$('fineV').textContent='0.00 ms';saveU()});
+$('fine').value=(S.U*1000).toFixed(2);$('fineV').textContent=$('cal').textContent=(S.U*1000).toFixed(2)+' ms';
+
+/* ---------- Música ---------- */
+function list(){
+  $('tracks').textContent=S.tracks.length?S.tracks.map((t,i)=>(i===S.ti?'▶ ':'')+t.name).join('\n'):'Sin canciones cargadas.';
+  $('tracks').style.whiteSpace='pre-line';
+  $('play').textContent=S.playing?'Pausa':'Play';
+}
+async function load(i){
+  const c=ctx();S.ti=(i+S.tracks.length)%S.tracks.length;S.offset=0;S.buf=null;list();
+  $('tracks').textContent='Cargando '+S.tracks[S.ti].name+'…';
+  S.buf=await c.decodeAudioData(await S.tracks[S.ti].arrayBuffer());
+}
+function stopSrc(){if(S.srcNode){S.srcNode.onended=null;try{S.srcNode.stop()}catch(e){}S.srcNode.disconnect();S.srcNode=null}}
+function play(){
+  const c=ctx();stopSrc();
+  const n=c.createBufferSource();n.buffer=S.buf;n.connect(S.mus);
+  n.onended=()=>{S.playing=false;S.srcNode=null;go(S.ti+1)};
+  n.start(0,S.offset);S.srcNode=n;S.startedAt=c.currentTime-S.offset;S.playing=true;list();
+}
+function pause(){S.offset=S.ctx.currentTime-S.startedAt;stopSrc();S.playing=false;list()}
+async function go(i){
+  if(!S.tracks.length)return;
+  stopSrc();S.playing=false;
+  try{await load(i);play()}catch(e){$('err').textContent='No pude leer '+S.tracks[S.ti].name+'.';list()}
+}
+$('files').addEventListener('change',e=>{S.tracks=[...e.target.files];if(S.tracks.length)go(0)});
+$('play').addEventListener('click',()=>{if(!S.tracks.length)return;if(S.playing)pause();else if(S.buf)play();else go(S.ti)});
+$('next').addEventListener('click',()=>go(S.ti+1));
+$('prev').addEventListener('click',()=>go(S.ti-1));
+$('mvol').addEventListener('input',()=>{$('mvolV').textContent=$('mvol').value+'%';if(S.mus)S.mus.gain.setTargetAtTime($('mvol').value/100,S.ctx.currentTime,0.05)});
 }
 </script>
 </body>
